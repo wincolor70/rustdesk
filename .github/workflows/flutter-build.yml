@@ -149,16 +149,12 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
-      - name: Add Git usr/bin to PATH for unzip
-        shell: pwsh
-        run: echo "C:\Program Files\Git\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
       - name: Install flutter
         id: flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225  # v2.12.0
+        uses: subosito/flutter-action@v2
         with:
           channel: "stable"
-          flutter-version: ${{ matrix.job.arch == 'aarch64' && env.FLUTTER_WINDOWS_ARM_VERSION || env.FLUTTER_VERSION }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
 
       - name: Replace engine with rustdesk custom flutter engine
