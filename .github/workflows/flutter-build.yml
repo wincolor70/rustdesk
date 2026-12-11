@@ -233,14 +233,28 @@ jobs:
           fi
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
         shell: bash
-        
-      - name: Build rustdesk
-        env:
-          RENDEZVOUS_SERVER: "46.253.191.172"
-          RS_PUB_KEY: "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye"
+
+      - name: Set custom server and key in config.rs
+        shell: pwsh
         run: |
+          $cfg = "libs/hbb_common/src/config.rs"
+          $content = Get-Content $cfg -Raw
+          $content = $content -replace 'pub const RENDEZVOUS_SERVERS: &\[&str\] = &\[[^\]]*\];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];'
+          $content = $content -replace 'pub const RS_PUB_KEY: &str = "[^"]*";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";'
+          Set-Content -Path $cfg -Value $content -NoNewline
+
+      - name: Build rustdesk
+        shell: pwsh
+        run: |
+          $cfg = "libs\hbb_common\src\config.rs"
+          $content = Get-Content $cfg -Raw
+          $content = $content -replace 'pub const RENDEZVOUS_SERVERS: &\[&str\] = &\[[^\]]*\];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];'
+          $content = $content -replace 'pub const RS_PUB_KEY: &str = "[^"]*";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";'
+          Set-Content -Path $cfg -Value $content -NoNewline
+
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
           mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
+
 
           $gh = "https://" + "github." + "com"
           Invoke-WebRequest -Uri "$gh/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip" -OutFile usbmmidd_v2.zip
