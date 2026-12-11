@@ -88,8 +88,6 @@ jobs:
     with:
       use-cache: ${{ !inputs.upload-artifact }}
 
-  # generate-sbom bleibt komplett auskommentiert / gelöscht
-
   build-RustDeskTempTopMostWindow:
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
@@ -150,6 +148,10 @@ jobs:
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with:
           version: ${{ env.LLVM_VERSION }}
+
+      - name: Add Git usr/bin to PATH for unzip
+        shell: pwsh
+        run: echo "C:\Program Files\Git\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install flutter
         id: flutter
@@ -225,18 +227,10 @@ jobs:
           fi
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
         shell: bash
-
-      - name: Save vcpkg binary cache
-        if: ${{ !inputs.upload-artifact && github.ref == 'refs/heads/master' }}
-        uses: ./.github/actions/vcpkg-cache-save
-        with:
-          name: ${{ matrix.job.target }}
-
       - name: Build rustdesk
         env:
           RENDEZVOUS_SERVER: "46.253.191.172"
           RS_PUB_KEY: "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye"
-
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
           mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
@@ -418,7 +412,6 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: rustdesk-unsigned-msi-template-${{ matrix.job.arch }}
-
           path: ./msi-template
 
       - name: Sign rustdesk self-extracted file
