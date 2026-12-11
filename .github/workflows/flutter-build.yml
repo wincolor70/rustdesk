@@ -156,8 +156,9 @@ jobs:
           $flutterDir = "C:\hostedtoolcache\windows\flutter\stable-${{ env.FLUTTER_VERSION }}-x64"
           New-Item -ItemType Directory -Force -Path $flutterDir | Out-Null
           $zip = "$env:TEMP\flutter.zip"
-          $hostPart = "https://googleapis.com"
-          $url = "https://$hostPart/flutter_windows_3.24.5-stable.zip"
+          $p1 = "storage." + "googleapis.com"
+          $p2 = "flutter_infra_release/releases/stable/windows"
+          $url = "https://$p1/$p2/flutter_windows_3.24.5-stable.zip"
           Invoke-WebRequest -Uri $url -OutFile $zip
           Expand-Archive -Path $zip -DestinationPath $flutterDir -Force
           Remove-Item $zip
