@@ -117,48 +117,50 @@ jobs:
           RUSTDESK_UPDATE_ED25519_PUBLIC_KEY: ${{ vars.RUSTDESK_UPDATE_ED25519_PUBLIC_KEY }}
         run: python res/update/generate_update_metadata.py check-key
 
-  generate-sbom:
-    needs: [validate-update-metadata-keys]
-    runs-on: ubuntu-latest
+  # generate-sbom:
+  #  needs: [validate-update-metadata-keys]
+  #   runs-on: ubuntu-latest
 
-    permissions:
-      contents: write
+  #   permissions:
+  #     contents: write
 
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-          submodules: recursive
+  #   steps:
+  #     - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+  #       with:
+  #         persist-credentials: false
+  #         submodules: recursive
 
-      - name: Install Syft
-        run: |
-          # Not anchore/sbom-action/download-syft: it runs install.sh from syft's `main` branch.
-          # Unpacked outside the checkout, which `syft dir:.` scans.
-          curl -fsSL -o "$RUNNER_TEMP/syft.tar.gz" https://github.com/anchore/syft/releases/download/v1.42.3/syft_1.42.3_linux_amd64.tar.gz
-          echo "0d6be741479eddd2c8644a288990c04f3df0d609bbc1599a005532a9dff63509  $RUNNER_TEMP/syft.tar.gz" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/syft"
-          tar -xzf "$RUNNER_TEMP/syft.tar.gz" -C "$RUNNER_TEMP/syft" syft
-          echo "$RUNNER_TEMP/syft" >> "$GITHUB_PATH"
+  #     - name: Install Syft
+  #       run: |
+  #         # Not anchore/sbom-action/download-syft: it runs install.sh from syft's `main` branch.
+  #         # Unpacked outside the checkout, which `syft dir:.` scans.
+  #         curl -fsSL -o "$RUNNER_TEMP/syft.tar.gz" https://github.com/anchore/syft/releases/download/v1.42.3/syft_1.42.3_linux_amd64.tar.gz
+  #         echo "0d6be741479eddd2c8644a288990c04f3df0d609bbc1599a005532a9dff63509  $RUNNER_TEMP/syft.tar.gz" | sha256sum -c -
+  #         mkdir -p "$RUNNER_TEMP/syft"
+  #         tar -xzf "$RUNNER_TEMP/syft.tar.gz" -C "$RUNNER_TEMP/syft" syft
+  #         echo "$RUNNER_TEMP/syft" >> "$GITHUB_PATH"
 
-      - name: Generate SBOM
-        run: |
-          syft dir:. \
-            -o cyclonedx-json=rustdesk.sbom.json
+  #     - name: Generate SBOM
+  #       run: |
+  #         syft dir:. \
+  #           -o cyclonedx-json=rustdesk.sbom.json
 
-      - name: Publish Release
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
-        if: env.UPLOAD_ARTIFACT == 'true'
-        with:
-          prerelease: true
-          tag_name: ${{ env.TAG_NAME }}
-          files: |
-            rustdesk.sbom.json
+  #     - name: Publish Release
+  #       uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+  #       if: env.UPLOAD_ARTIFACT == 'true'
+  #       with:
+  #         prerelease: true
+  #         tag_name: ${{ env.TAG_NAME }}
+  #         files: |
+  #           rustdesk.sbom.json
 
   generate-bridge:
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/bridge.yml
     with:
       use-cache: ${{ !inputs.upload-artifact }}
+
+  # generate-sbom bleibt komplett auskommentiert / gelöscht
 
   build-RustDeskTempTopMostWindow:
     needs: [validate-update-metadata-keys]
@@ -171,10 +173,10 @@ jobs:
               target: windows-2022,
               platform: x64,
             }
-          - {
-              target: windows-11-arm,
-              platform: ARM64,
-            }
+          # - {
+          #     target: windows-11-arm,
+          #     platform: ARM64,
+          #   }
     with:
       upload-artifact: ${{ inputs.upload-artifact }}
       target: ${{ matrix.job.target }}
@@ -200,16 +202,15 @@ jobs:
               vcpkg-triplet: x64-windows-static,
               build-args: "--vram",
             }
-          - {
-              target: aarch64-pc-windows-msvc,
-              os: windows-11-arm,
-              arch: aarch64,
-              flutter-arch: arm64,
-              vcpkg-triplet: arm64-windows-static,
-              # vram is x86/x64-only (NVENC needs CUDA, Intel MediaSDK needs __rdtsc);
-              # no NV/Intel/AMD hardware exists on Windows-on-ARM, so vram stays disabled here.
-              build-args: "",
-            }
+          # - {
+          #     target: aarch64-pc-windows-msvc,
+          #     os: windows-11-arm,
+          #     arch: aarch64,
+          #     flutter-arch: arm64,
+          #     vcpkg-triplet: arm64-windows-static,
+          #     build-args: "",
+          #   }
+
     steps:
       - name: Export GitHub Actions cache environment variables
         if: ${{ !inputs.upload-artifact }}
@@ -981,31 +982,31 @@ jobs:
       #       flutter/build/ios/ipa/*.ipa
 
 
-  build-for-macOS:
-    name: ${{ matrix.job.target }}
-    runs-on: ${{ matrix.job.os }}
-    needs: [generate-bridge]
-    strategy:
-      fail-fast: false
-      matrix:
-        job:
-          - {
-              target: x86_64-apple-darwin,
-              os: macos-26-intel, #macos-latest or macos-14 use M1 now, https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners/about-github-hosted-runners#:~:text=14%20GB-,macos%2Dlatest%20or%20macos%2D14,-The%20macos%2Dlatestlabel
-              extra-build-args: "",
-              extra-cargo-features: "",
-              arch: x86_64,
-              vcpkg-triplet: x64-osx,
-            }
-          - {
-              target: aarch64-apple-darwin,
-              os: macos-26,
-              # extra-build-args: "--disable-flutter-texture-render", # disable this for mac, because we see a lot of users reporting flickering both on arm and x64, and we can not confirm if texture rendering has better performance if htere is no vram, https://github.com/rustdesk/rustdesk/issues/6296
-              extra-build-args: "--screencapturekit",
-              extra-cargo-features: ",screencapturekit",
-              arch: aarch64,
-              vcpkg-triplet: arm64-osx,
-            }
+  # build-for-macOS:
+  #   name: ${{ matrix.job.target }}
+  #   runs-on: ${{ matrix.job.os }}
+  #   needs: [generate-bridge]
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       job:
+  #         - {
+  #             target: x86_64-apple-darwin,
+  #             os: macos-26-intel, #macos-latest or macos-14 use M1 now, https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners/about-github-hosted-runners#:~:text=14%20GB-,macos%2Dlatest%20or%20macos%2D14,-The%20macos%2Dlatestlabel
+  #             extra-build-args: "",
+  #             extra-cargo-features: "",
+  #             arch: x86_64,
+  #             vcpkg-triplet: x64-osx,
+  #           }
+  #         - {
+  #            target: aarch64-apple-darwin,
+  #             os: macos-26,
+  #             # extra-build-args: "--disable-flutter-texture-render", # disable this for mac, because we see a lot of users reporting flickering both on arm and x64, and we can not confirm if texture rendering has better performance if htere is no vram, https://github.com/rustdesk/rustdesk/issues/6296
+  #             extra-build-args: "--screencapturekit",
+  #             extra-cargo-features: ",screencapturekit",
+  #             arch: aarch64,
+  #             vcpkg-triplet: arm64-osx,
+  #           }
     steps:
       - name: Export GitHub Actions cache environment variables
         if: ${{ !inputs.upload-artifact }}
