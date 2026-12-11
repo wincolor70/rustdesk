@@ -68,18 +68,22 @@ jobs:
 
       - name: Replace engine with rustdesk custom flutter engine
         run: |
-          echo "$env:FLUTTER_ROOT\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          & "$env:FLUTTER_ROOT\bin\flutter.bat" doctor -v
-          & "$env:FLUTTER_ROOT\bin\flutter.bat" precache --windows
-          Invoke-WebRequest -Uri https://github.com -OutFile windows-x64-release.zip
-          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/* "$env:FLUTTER_ROOT\bin\cache\artifacts\engine\windows-x64-release\"
+          $FlutterBin = "$env:FLUTTER_ROOT\flutter\bin"
+          if (-not (Test-Path $FlutterBin)) { $FlutterBin = "$env:FLUTTER_ROOT\bin" }
+          echo $FlutterBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$FlutterBin\flutter.bat" config --no-analytics
+          & "$FlutterBin\flutter.bat" precache --windows --no-android --no-ios --no-web --no-linux --no-macos --no-fuchsia
+          curl.exe -fL https://github.com -o windows-x64-release.zip
+          New-Item -ItemType Directory -Force -Path windows-x64-release | Out-Null
+          tar.exe -xf windows-x64-release.zip -C windows-x64-release
+          Copy-Item -Path "windows-x64-release\*" -Destination "$FlutterBin\cache\artifacts\engine\windows-x64-release\" -Recurse -Force
 
       - name: Patch flutter
         shell: bash
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_ROOT"
-          cd "$FLUTTER_ROOT"
+          FDIR=$(dirname $(dirname $(which flutter)))
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FDIR"
+          cd "$FDIR"
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Install Rust toolchain
