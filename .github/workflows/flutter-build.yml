@@ -384,8 +384,6 @@ jobs:
         env:
           RENDEZVOUS_SERVER: "46.253.191.172"
           RS_PUB_KEY: "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye"
-        run: |
-          # Windows: build RustDesk
 
         run: |
           # Windows: build RustDesk
