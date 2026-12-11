@@ -88,6 +88,8 @@ jobs:
     with:
       use-cache: ${{ !inputs.upload-artifact }}
 
+  # generate-sbom bleibt komplett auskommentiert / gelöscht
+
   build-RustDeskTempTopMostWindow:
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
@@ -231,6 +233,10 @@ jobs:
           name: ${{ matrix.job.target }}
 
       - name: Build rustdesk
+        env:
+          RENDEZVOUS_SERVER: "46.253.191.172"
+          RS_PUB_KEY: "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye"
+
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
           mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
