@@ -120,12 +120,13 @@ jobs:
           $cfg = "libs\hbb_common\src\config.rs"
           $content = Get-Content $cfg -Raw
           $oldHost = "rs-ny." + "rustdesk." + "com"
+          
           $content = $content.Replace("pub const RENDEZVOUS_SERVERS: &[&str] = &[`"$oldHost`"];", 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];')
-          $content = $content.Replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";')
+          $content = $content.Replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "L1XHTxr2dmKLZfg+aVsPpcfqdaUT5d1IFWIs8XsdN68=";')
           Set-Content -Path $cfg -Value $content -NoNewline
 
           if (-not (Select-String -Path $cfg -Pattern "46\.253\.191\.172" -Quiet)) { throw "RENDEZVOUS_SERVERS replacement failed!" }
-          if (-not (Select-String -Path $cfg -Pattern "==Qfi0" -Quiet)) { throw "RS_PUB_KEY replacement failed!" }
+          if (-not (Select-String -Path $cfg -Pattern "L1XHTxr2dmKLZfg" -Quiet)) { throw "RS_PUB_KEY replacement failed!" }
 
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           if ($LASTEXITCODE -ne 0) { throw "build.py failed with exit code $LASTEXITCODE" }
