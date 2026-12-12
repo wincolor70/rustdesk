@@ -139,14 +139,7 @@ jobs:
       - name: Test config.rs replacement (30s Check)
         shell: pwsh
         run: |
-          $cfg = "libs\hbb_common\src\config.rs"
-          Select-String -Path $cfg -Pattern "RENDEZVOUS|RS_PUB_KEY" -Context 1,3
-          $content = Get-Content $cfg -Raw
-          $content = [regex]::Replace($content, 'pub const RENDEZVOUS_SERVERS:\s*&\[&str\]\s*=\s*&\[[\s\S]*?\];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];')
-          $content = [regex]::Replace($content, 'pub const RS_PUB_KEY:\s*&str\s*=\s*"[^"]*";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";')
-          Set-Content -Path $cfg -Value $content -NoNewline
-          Write-Host "=== ERGEBNIS NACH ERSETZEN ==="
-          Select-String -Path $cfg -Pattern "RENDEZVOUS|RS_PUB_KEY" -Context 1,3
+          Get-Content "libs\hbb_common\src\config.rs" -TotalCount 80
           exit 1
 
       - name: Restore bridge files
