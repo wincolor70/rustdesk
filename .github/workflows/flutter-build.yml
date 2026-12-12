@@ -130,18 +130,6 @@ jobs:
             core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
             core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
 
-      - name: Checkout source code
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-          submodules: recursive
-
-      - name: Test config.rs replacement (30s Check)
-        shell: pwsh
-        run: |
-          Get-Content "libs\hbb_common\src\config.rs" | Select-Object -Skip 80 -First 70
-          exit 1
-
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -252,9 +240,13 @@ jobs:
         run: |
           $cfg = "libs\hbb_common\src\config.rs"
           $content = Get-Content $cfg -Raw
-          $content = $content -replace 'pub const RENDEZVOUS_SERVERS: &\[&str\] = &\[[^\]]*\];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];'
-          $content = $content -replace 'pub const RS_PUB_KEY: &str = "[^"]*";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";'
+          $content = $content.Replace('pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];')
+          $content = $content.Replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";')
           Set-Content -Path $cfg -Value $content -NoNewline
+          Select-String -Path $cfg -Pattern "46\.253\.191\.172|==Qfi0"
+
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
+          mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
 
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
           mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
