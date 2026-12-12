@@ -118,46 +118,42 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          # 1. Server-Hinweis in allen Sprachdateien leeren (Groß-/Kleinschreibung egal)
-          Get-ChildItem -Path "src\lang" -Filter "*.rs" | ForEach-Object {
-              $content = Get-Content $_.FullName -Raw -Encoding UTF8
-              $updated = [regex]::Replace($content, "(?i)für eine schnellere Verbindung richten Sie bitte Ihren eigenen Server ein\.?", "")
-              $updated = [regex]::Replace($updated, "(?i)For faster connection, please set up your own server\.?", "")
-              if ($updated -ne $content) {
-                  Set-Content -Path $_.FullName -Value $updated -NoNewline -Encoding UTF8
-                  Write-Host "Server-Hinweis geleert in: $($_.Name)"
-              }
-          }
-
-          # 2. Pinken "Installieren"-Kasten & Status-Link direkt in Flutter-Widgets entfernen
           Get-ChildItem -Path "flutter\lib" -Recurse -Filter "*.dart" | ForEach-Object {
               $content = Get-Content $_.FullName -Raw -Encoding UTF8
               $changed = $false
 
-              # Statusleiste: Verhindert die Anzeige des Server-Links hinter "Bereit"
-              if ($content -match "For faster connection, please set up your own server") {
-                  $content = $content.Replace("For faster connection, please set up your own server", "")
-                  $changed = $true
-                  Write-Host "Flutter Server-Link geleert in: $($_.Name)"
-              }
-
-              # Linker Installieren-Kasten: Ersetzt das Widget mit 'install_tip' durch ein unsichtbares SizedBox.shrink()
-              if ($content -match "install_tip") {
-                  Write-Host "Bearbeite Install-Box in: $($_.FullName)"
-                  # Falls die Bedingung über is_installed / showInstall / etc. läuft, alle gängigen Varianten abfangen:
-                  $content = [regex]::Replace($content, "if\s*\(\s*!?\s*(?:bind\.)?(?:isInstalled|installShow|showInstall|is_installed)\(\)\s*\)", "if (false)")
-                  $content = [regex]::Replace($content, "visible:\s*!?\s*(?:bind\.)?(?:isInstalled|installShow|showInstall|is_installed)\(\)", "visible: false")
-                  
-                  # Zusätzlich zur Sicherheit: Den Text-Key 'install_tip' im Log ausgeben, falls keine Bedingung gegriffen hat
+              # 1. Statusleiste: Den Link mit 'setup_server_tip' (und das Komma davor) komplett entfernen
+              if ($content -match "setup_server_tip") {
+                  Write-Host "--- Gefunden: setup_server_tip in $($_.Name) ---"
                   $lines = Get-Content $_.FullName -Encoding UTF8
                   for ($i = 0; $i -lt $lines.Count; $i++) {
-                      if ($lines[$i] -match "install_tip") {
-                          $start = [Math]::Max(0, $i - 12)
+                      if ($lines[$i] -match "setup_server_tip") {
+                          $start = [Math]::Max(0, $i - 8)
                           $end = [Math]::Min($lines.Count - 1, $i + 5)
-                          Write-Host "--- Kontext in $($_.Name) ---"
                           $lines[$start..$end] | ForEach-Object { Write-Host "  $_" }
                       }
                   }
+                  # Ersetzt das TextSpan/Widget mit setup_server_tip durch einen leeren String
+                  $content = [regex]::Replace($content, "translate\('setup_server_tip'\)", "''")
+                  $changed = $true
+              }
+
+              # 2. Linker pinker Installieren-Kasten: Kontext ausgeben & bekannte Bedingungen abschalten
+              if ($content -match "install_tip") {
+                  Write-Host "--- Gefunden: install_tip in $($_.Name) ---"
+                  $lines = Get-Content $_.FullName -Encoding UTF8
+                  for ($i = 0; $i -lt $lines.Count; $i++) {
+                      if ($lines[$i] -match "install_tip") {
+                          $start = [Math]::Max(0, $i - 15)
+                          $end = [Math]::Min($lines.Count - 1, $i + 5)
+                          $lines[$start..$end] | ForEach-Object { Write-Host "  $_" }
+                      }
+                  }
+                  # Alle gängigen Bedingungen für den pinken Kasten in 1.5.x deaktivieren
+                  $content = [regex]::Replace($content, "if\s*\(\s*!?\s*(?:bind\.)?(?:isInstalled|installShow|showInstall|is_installed)\(\)\s*\)", "if (false)")
+                  $content = [regex]::Replace($content, "visible:\s*!?\s*(?:bind\.)?(?:isInstalled|installShow|showInstall|is_installed)\(\)", "visible: false")
+                  $content = $content.Replace("if (showInstall)", "if (false)")
+                  $content = $content.Replace("if (isShowInstall)", "if (false)")
                   $changed = $true
               }
 
