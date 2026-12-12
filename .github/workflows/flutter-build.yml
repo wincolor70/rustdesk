@@ -113,6 +113,36 @@ jobs:
           $ErrorActionPreference = "Stop"
           C:\vcpkg\vcpkg.exe install --triplet x64-windows-static --x-install-root="C:\vcpkg\installed"
 
+      - name: Customize UI (hide server hint and install box)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          # 1. Hinweis "richten Sie bitte Ihren eigenen Server ein" in allen Sprachdateien leeren
+          Get-ChildItem -Path "flutter\lib\common\langs" -Filter "*.dart" | ForEach-Object {
+              $langContent = Get-Content $_.FullName -Raw -Encoding UTF8
+              $langContent = [regex]::Replace(
+                  $langContent,
+                  "'setup_server_tip':\s*'[^']*'",
+                  "'setup_server_tip': ''"
+              )
+              Set-Content -Path $_.FullName -Value $langContent -NoNewline -Encoding UTF8
+          }
+
+          # 2. Linken "Installieren"-Kasten im Portable-Modus ausblenden
+          $homePage = "flutter\lib\desktop\pages\desktop_home_page.dart"
+          if (Test-Path $homePage) {
+              $hpContent = Get-Content $homePage -Raw -Encoding UTF8
+              $hpContent = $hpContent.Replace("showInstallBox = true", "showInstallBox = false")
+              # Fallback für neuere 1.5.x Versionen, falls über isInstalled gesteuert:
+              $hpContent = [regex]::Replace(
+                  $hpContent,
+                  'bool get showInstall\s*=>[^;]+;',
+                  'bool get showInstall => false;'
+              )
+              Set-Content -Path $homePage -Value $hpContent -NoNewline -Encoding UTF8
+          }
+
       - name: Build rustdesk with custom server
         shell: pwsh
         run: |
