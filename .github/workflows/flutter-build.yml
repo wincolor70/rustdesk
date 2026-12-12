@@ -139,7 +139,7 @@ jobs:
       - name: Test config.rs replacement (30s Check)
         shell: pwsh
         run: |
-          Get-Content "libs\hbb_common\src\config.rs" -TotalCount 80
+          Get-Content "libs\hbb_common\src\config.rs" | Select-Object -Skip 80 -First 70
           exit 1
 
       - name: Restore bridge files
