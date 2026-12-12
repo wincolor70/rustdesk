@@ -118,27 +118,39 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          # 1. Alle Dart-Dateien unter flutter/ nach dem Server-Hinweis durchsuchen und ersetzen
-          Get-ChildItem -Path "flutter" -Recurse -Filter "*.dart" | ForEach-Object {
+          # 1. Server-Hinweis direkt über den sichtbaren Text in allen Sprachdateien leeren
+          Get-ChildItem -Path "src\lang" -Filter "*.rs" | ForEach-Object {
               $content = Get-Content $_.FullName -Raw -Encoding UTF8
-              if ($content -match "setup_server_tip|richten Sie bitte Ihren eigenen Server ein|set up your own server") {
-                  $updated = [regex]::Replace($content, "'setup_server_tip'\s*:\s*'[^']*'", "'setup_server_tip': ''")
-                  $updated = $updated.Replace("für eine schnellere Verbindung richten Sie bitte Ihren eigenen Server ein.", "")
-                  $updated = $updated.Replace("for faster connection, please set up your own server", "")
+              $updated = $content.Replace("für eine schnellere Verbindung richten Sie bitte Ihren eigenen Server ein.", "")
+              $updated = $updated.Replace("for faster connection, please set up your own server", "")
+              if ($updated -ne $content) {
                   Set-Content -Path $_.FullName -Value $updated -NoNewline -Encoding UTF8
-                  Write-Host "Server-Hinweis angepasst in: $($_.FullName)"
+                  Write-Host "Server-Hinweis geleert in: $($_.Name)"
               }
           }
 
-          # 2. Linken "Installieren"-Kasten im Portable-Modus ausblenden
+          # 2. Pinken "Installieren"-Kasten: Alle Dart-Dateien nach 'install_tip' durchsuchen und Widget deaktivieren
           Get-ChildItem -Path "flutter\lib" -Recurse -Filter "*.dart" | ForEach-Object {
               $content = Get-Content $_.FullName -Raw -Encoding UTF8
-              if ($content -match "showInstallBox|showInstall") {
-                  $updated = $content.Replace("showInstallBox = true", "showInstallBox = false")
-                  $updated = [regex]::Replace($updated, 'bool get showInstall\s*=>[^;]+;', 'bool get showInstall => false;')
+              if ($content -match "install_tip") {
+                  Write-Host "Gefunden in: $($_.FullName)"
+                  # Zeige die 15 Zeilen rund um 'install_tip' im Log, falls wir noch nachjustieren müssen
+                  $lines = Get-Content $_.FullName -Encoding UTF8
+                  for ($i = 0; $i -lt $lines.Count; $i++) {
+                      if ($lines[$i] -match "install_tip") {
+                          $start = [Math]::Max(0, $i - 10)
+                          $end = [Math]::Min($lines.Count - 1, $i + 5)
+                          $lines[$start..$end] | ForEach-Object { Write-Host "  $_" }
+                      }
+                  }
+
+                  # Bekannte Bedingungen für den Install-Kasten auf false setzen
+                  $updated = $content -replace "bind\.installShow\(\)", "false"
+                  $updated = $updated -replace "showInstall\.value", "false"
+                  $updated = $updated -replace "!isInstalled", "false"
                   if ($updated -ne $content) {
                       Set-Content -Path $_.FullName -Value $updated -NoNewline -Encoding UTF8
-                      Write-Host "Installieren-Kasten ausgeblendet in: $($_.FullName)"
+                      Write-Host "Installieren-Kasten erfolgreich deaktiviert in: $($_.Name)"
                   }
               }
           }
@@ -203,10 +215,10 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-x86_64.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/Keyso-Remote_Github_${{ env.VERSION }}_win_x86_64.exe
 
       - name: Upload final Windows EXE
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Kesyo-Rustdesk_win_x86_64-Github-Final
+          name: Kesyo-Remote_Github_win_x86
           path: ./SignOutput/
