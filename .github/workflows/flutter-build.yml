@@ -119,14 +119,32 @@ jobs:
           $ErrorActionPreference = "Stop"
           $cfg = "libs\hbb_common\src\config.rs"
           $content = Get-Content $cfg -Raw
-          $oldHost = "rs-ny." + "rustdesk." + "com"
-          
-          $content = $content.Replace("pub const RENDEZVOUS_SERVERS: &[&str] = &[`"$oldHost`"];", 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];')
-          $content = $content.Replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "L1XHTxr2dmKLZfg+aVsPpcfqdaUT5d1IFWIs8XsdN68=";')
+
+          # 1. RENDEZVOUS_SERVERS per Regex ersetzen (unabhängig von Zeilenumbrüchen/Leerzeichen)
+          $content = [regex]::Replace(
+              $content,
+              'pub const RENDEZVOUS_SERVERS:\s*&\[&str\]\s*=\s*&\[[^\]]+\];',
+              'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];'
+          )
+
+          # 2. RS_PUB_KEY per Regex ersetzen
+          $content = [regex]::Replace(
+              $content,
+              'pub const RS_PUB_KEY:\s*&str\s*=\s*"[^"]+";',
+              'pub const RS_PUB_KEY: &str = "L1XHTxr2dmKLZfg+aVsPpcfqdaUT5d1IFWIs8XsdN68=";'
+          )
+
           Set-Content -Path $cfg -Value $content -NoNewline
 
-          if (-not (Select-String -Path $cfg -Pattern "46\.253\.191\.172" -Quiet)) { throw "RENDEZVOUS_SERVERS replacement failed!" }
-          if (-not (Select-String -Path $cfg -Pattern "L1XHTxr2dmKLZfg" -Quiet)) { throw "RS_PUB_KEY replacement failed!" }
+          # Harte Prüfung + Ausgabe im GitHub Actions Log zur Kontrolle
+          $checkServer = Select-String -Path $cfg -Pattern 'pub const RENDEZVOUS_SERVERS.*46\.253\.191\.172'
+          $checkKey    = Select-String -Path $cfg -Pattern 'pub const RS_PUB_KEY.*L1XHTxr2dmKLZfg\+aVsPpcfqdaUT5d1IFWIs8XsdN68='
+
+          if (-not $checkServer) { throw "RENDEZVOUS_SERVERS replacement failed!" }
+          if (-not $checkKey)    { throw "RS_PUB_KEY replacement failed!" }
+
+          Write-Host "Erfolgreich gesetzt: $($checkServer.Line)"
+          Write-Host "Erfolgreich gesetzt: $($checkKey.Line)"
 
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           if ($LASTEXITCODE -ne 0) { throw "build.py failed with exit code $LASTEXITCODE" }
