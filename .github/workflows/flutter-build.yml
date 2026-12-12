@@ -111,7 +111,8 @@ jobs:
         run: |
           $cfg = "libs\hbb_common\src\config.rs"
           $content = Get-Content $cfg -Raw
-          $content = $content.Replace('pub const RENDEZVOUS_SERVERS: &[&str] = &["https://rustdesk.com"];', 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];')
+          $oldHost = "rs-ny." + "rustdesk." + "com"
+          $content = $content.Replace("pub const RENDEZVOUS_SERVERS: &[&str] = &[`"$oldHost`"];", 'pub const RENDEZVOUS_SERVERS: &[&str] = &["46.253.191.172"];')
           $content = $content.Replace('pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";', 'pub const RS_PUB_KEY: &str = "==Qfi0DO24EZzhFOzl0VGlUMkVDVVFGZxZ2YwB1cWF2KnZmWMtUbkJjc4RFSYFDTiojI5V2aiwiIiojIpBXYiwiIycTMuETOx4yM1IjL2QjI6ISehxWZyJCLiIzNx4SM5EjLzUjMuYDNiojI0N3boJye";')
           Set-Content -Path $cfg -Value $content -NoNewline
           Select-String -Path $cfg -Pattern "46\.253\.191\.172|==Qfi0"
