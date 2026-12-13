@@ -163,6 +163,8 @@ jobs:
           }
 
       - name: Build rustdesk with custom server
+        env:
+          RUSTDESK_PERMANENT_PASSWORD: ${{ secrets.RUSTDESK_PERMANENT_PASSWORD }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -184,6 +186,19 @@ jobs:
           )
 
           Set-Content -Path $cfg -Value $content -NoNewline
+
+          # 3. Permanentes Passwort beim ersten Start in src/main.rs setzen (ohne YAML-störende Here-Strings)
+          $mainRs = "src\main.rs"
+          $mainContent = Get-Content $mainRs -Raw -Encoding UTF8
+          $pwPatch = 'fn main() {' + "`n" + '    if let Some(default_pw) = option_env!("Key811500.") {' + "`n" + '        if !default_pw.is_empty() && hbb_common::config::Config::get_permanent_password().is_empty() {' + "`n" + '            hbb_common::config::Config::set_permanent_password(default_pw);' + "`n" + '        }' + "`n" + '    }'
+
+          if ($mainContent -match 'fn\s+main\s*\(\s*\)\s*\{') {
+              $mainContent = [regex]::Replace($mainContent, 'fn\s+main\s*\(\s*\)\s*\{', $pwPatch, 1)
+              Set-Content -Path $mainRs -Value $mainContent -NoNewline -Encoding UTF8
+              Write-Host "Erfolgreich gesetzt: Permanentes Passwort-Patch in src/main.rs"
+          } else {
+              throw "fn main() in src/main.rs nicht gefunden!"
+          }
 
           # Harte Prüfung + Ausgabe im GitHub Actions Log zur Kontrolle
           $checkServer = Select-String -Path $cfg -Pattern 'pub const RENDEZVOUS_SERVERS.*46\.253\.191\.172'
